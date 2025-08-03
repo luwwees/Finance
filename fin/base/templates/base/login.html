@@ -1,0 +1,16 @@
+
+{% load crispy_forms_tags %}
+{% block content %}
+<main>
+
+
+<form method="post" class="my-class">
+    {%csrf_token%}
+    {{ form|crispy }}
+    <input type="submit" value="submit">
+</form>
+<div>No account? <a href="">Register</a></div>
+    
+</main>
+{% endblock %}
+

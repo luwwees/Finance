@@ -1,0 +1,130 @@
+{% extends "base/base.html" %}
+
+{% block content %}
+<!-- This is mostly from copilot because I dont know how to style yet-->
+<main class="dashboard">
+  <section class="summary">
+    <div class="card balance">
+      <h3>Balance</h3>
+      <p class="amount">₱{{ balance|floatformat:2 }}</p>
+    </div>
+    <div class="card income">
+      <h3>Income</h3>
+      <p class="amount">₱{{ total_income|floatformat:2 }}</p>
+    </div>
+    <div class="card expense">
+      <h3>Expenses</h3>
+      <p class="amount">₱{{ total_expenses|floatformat:2 }}</p>
+    </div>
+  </section>
+
+  <section class="charts-section">
+    <div class="chart-container">
+      <h2>Income vs Expenses</h2>
+      <canvas id="pieChart" width="400" height="400"></canvas>
+    </div>
+    
+    <div class="chart-container">
+      <h2>Monthly Balance Trend</h2>
+      <canvas id="lineChart" width="400" height="200"></canvas>
+    </div>
+  </section>
+
+  <section class="recent-transactions">
+    <h2>Recent Transactions</h2>
+    <div class="transactions-list">
+      {% for transaction in transactions %}
+      <div class="transaction-item">
+        <div class="transaction-info">
+          <span class="description">{{ transaction.description|default:"No description" }}</span>
+          <span class="date">{{ transaction.date|date:"M d, Y" }}</span>
+        </div>
+        <div class="transaction-amount {{ transaction.transaction_type }}">
+          {% if transaction.transaction_type == 'income' %}+{% else %}-{% endif %}₱{{ transaction.amount|floatformat:2 }}
+        </div>
+      </div>
+      {% empty %}
+      <p>No transactions yet. <a href="{% url 'add-transaction' %}">Add your first transaction</a></p>
+      {% endfor %}
+    </div>
+  </section>
+</main>
+
+<!-- JSON data for charts -->
+{{ chart_labels|json_script:"chart-labels" }}
+{{ chart_data|json_script:"chart-data" }}
+{{ chart_colors|json_script:"chart-colors" }}
+{{ monthly_labels|json_script:"monthly-labels" }}
+{{ monthly_data|json_script:"monthly-data" }}
+
+<script>
+// Get data from JSON script tags
+const chartLabels = JSON.parse(document.getElementById('chart-labels').textContent);
+const chartData = JSON.parse(document.getElementById('chart-data').textContent);
+const chartColors = JSON.parse(document.getElementById('chart-colors').textContent);
+const monthlyLabels = JSON.parse(document.getElementById('monthly-labels').textContent);
+const monthlyData = JSON.parse(document.getElementById('monthly-data').textContent);
+
+// Pie Chart for Income vs Expenses
+const pieCtx = document.getElementById('pieChart').getContext('2d');
+const pieChart = new Chart(pieCtx, {
+    type: 'doughnut',
+    data: {
+        labels: chartLabels,
+        datasets: [{
+            data: chartData,
+            backgroundColor: chartColors,
+            borderWidth: 2,
+            borderColor: '#fff'
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom',
+            }
+        }
+    }
+});
+
+// Line Chart for Monthly Trend
+const lineCtx = document.getElementById('lineChart').getContext('2d');
+const lineChart = new Chart(lineCtx, {
+    type: 'line',
+    data: {
+        labels: monthlyLabels,
+        datasets: [{
+            label: 'Monthly Balance',
+            data: monthlyData,
+            borderColor: '#007bff',
+            backgroundColor: 'rgba(0, 123, 255, 0.1)',
+            borderWidth: 2,
+            fill: true,
+            tension: 0.4
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    callback: function(value) {
+                        return '₱' + value.toLocaleString();
+                    }
+                }
+            }
+        },
+        plugins: {
+            legend: {
+                display: false
+            }
+        }
+    }
+});
+</script>
+
+{% endblock %}

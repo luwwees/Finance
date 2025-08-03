@@ -1,0 +1,14 @@
+
+{% load crispy_forms_tags %}
+{% block content %}
+<main>
+
+
+<form method="post" class="my-class">
+    {%csrf_token%}
+    <input type="submit" value="Logout">
+</form>
+    
+</main>
+{% endblock %}
+
